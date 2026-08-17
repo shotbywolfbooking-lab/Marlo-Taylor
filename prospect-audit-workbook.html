@@ -1,0 +1,913 @@
+<title>Leak Audit Workbook</title>
+
+<style>
+:root{
+  --ground:#F6F7F5;
+  --surface:#FFFFFF;
+  --surface-2:#EDEFEC;
+  --line:#DCE1DD;
+  --line-strong:#C3CBC5;
+  --ink:#141A18;
+  --ink-2:#3C443F;
+  --ink-3:#6B736E;
+  --accent:#1B5E5A;
+  --accent-soft:#DCE9E6;
+  --crit:#A83A22;
+  --crit-soft:#F6E3DE;
+  --warn:#8A5E12;
+  --warn-soft:#F6EBD6;
+  --ok:#2F6B3A;
+  --ok-soft:#E2EEE3;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --shadow:0 1px 2px rgba(20,26,24,.05),0 8px 24px -16px rgba(20,26,24,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#101413;
+    --surface:#181D1B;
+    --surface-2:#1F2624;
+    --line:#2B3331;
+    --line-strong:#3C4642;
+    --ink:#EDF0EE;
+    --ink-2:#C2CAC6;
+    --ink-3:#8B948F;
+    --accent:#6FBDB2;
+    --accent-soft:#1B2E2C;
+    --crit:#E38A72;
+    --crit-soft:#33201B;
+    --warn:#D6A952;
+    --warn-soft:#302716;
+    --ok:#7DBE87;
+    --ok-soft:#1B2A1E;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -16px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#101413;
+  --surface:#181D1B;
+  --surface-2:#1F2624;
+  --line:#2B3331;
+  --line-strong:#3C4642;
+  --ink:#EDF0EE;
+  --ink-2:#C2CAC6;
+  --ink-3:#8B948F;
+  --accent:#6FBDB2;
+  --accent-soft:#1B2E2C;
+  --crit:#E38A72;
+  --crit-soft:#33201B;
+  --warn:#D6A952;
+  --warn-soft:#302716;
+  --ok:#7DBE87;
+  --ok-soft:#1B2A1E;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -16px rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px 96px}
+
+/* ---------- masthead ---------- */
+.mast{
+  border-bottom:1px solid var(--line-strong);
+  padding:56px 0 28px;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+.eyebrow{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+h1{
+  font-family:var(--serif);
+  font-weight:600;
+  font-size:clamp(2.1rem,5vw,3.1rem);
+  line-height:1.08;
+  letter-spacing:-.015em;
+  margin:0;
+  text-wrap:balance;
+}
+.standfirst{
+  font-size:1.06rem;
+  color:var(--ink-2);
+  max-width:62ch;
+  margin:0;
+}
+
+/* ---------- status banner ---------- */
+.status{
+  margin-top:32px;
+  background:var(--warn-soft);
+  border:1px solid var(--line-strong);
+  border-left:3px solid var(--warn);
+  border-radius:3px;
+  padding:20px 22px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.status h2{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  margin:0;
+  color:var(--warn);
+}
+.status p{margin:0;font-size:.95rem;color:var(--ink-2);max-width:70ch}
+.status ol{margin:2px 0 0;padding-left:20px;font-size:.95rem;color:var(--ink-2)}
+.status li{margin-bottom:5px}
+
+/* ---------- sections ---------- */
+section{padding-top:56px}
+h2.sec{
+  font-family:var(--serif);
+  font-size:1.6rem;
+  font-weight:600;
+  letter-spacing:-.01em;
+  margin:0 0 6px;
+}
+.sec-note{margin:0 0 24px;color:var(--ink-3);font-size:.94rem;max-width:66ch}
+
+/* ---------- cohorts ---------- */
+.cohorts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.cohort{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:4px;
+  padding:18px 20px;
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.cohort .n{
+  font-family:var(--mono);
+  font-size:1.9rem;
+  font-variant-numeric:tabular-nums;
+  color:var(--accent);
+  line-height:1;
+}
+.cohort h3{font-size:1rem;margin:0;font-weight:600}
+.cohort p{margin:0;font-size:.88rem;color:var(--ink-3)}
+.pending{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--warn);
+  border:1px dashed var(--line-strong);
+  border-radius:2px;
+  padding:3px 7px;
+  align-self:flex-start;
+}
+
+/* ---------- controls ---------- */
+.controls{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:var(--ground);
+  border-bottom:1px solid var(--line);
+  padding:14px 0;
+  margin-bottom:22px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button.chip{
+  font-family:var(--mono);
+  font-size:10.5px;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  background:var(--surface);
+  color:var(--ink-2);
+  border:1px solid var(--line-strong);
+  border-radius:2px;
+  padding:6px 11px;
+  cursor:pointer;
+  transition:background .12s,color .12s,border-color .12s;
+}
+button.chip:hover{border-color:var(--accent);color:var(--accent)}
+button.chip[aria-pressed="true"]{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--ground);
+}
+input,textarea{color:var(--ink)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) button.chip[aria-pressed="true"]{color:#0C1110}
+}
+:root[data-theme="dark"] button.chip[aria-pressed="true"]{color:#0C1110}
+input[type="search"]{
+  flex:1;
+  min-width:180px;
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  border-radius:2px;
+  padding:7px 11px;
+  font-family:var(--sans);
+  font-size:.9rem;
+  color:var(--ink);
+}
+input[type="search"]::placeholder{color:var(--ink-3)}
+.count{
+  font-family:var(--mono);
+  font-size:10.5px;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  white-space:nowrap;
+}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- leak entries ---------- */
+.leaks{display:flex;flex-direction:column;gap:10px}
+.leak{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-left:3px solid var(--line-strong);
+  border-radius:3px;
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.leak[data-sev="critical"]{border-left-color:var(--crit)}
+.leak[data-sev="high"]{border-left-color:var(--warn)}
+.leak[data-sev="medium"]{border-left-color:var(--accent)}
+.leak.checked{background:var(--accent-soft)}
+.leak-head{
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  padding:15px 18px;
+  cursor:pointer;
+  width:100%;
+  background:none;
+  border:0;
+  text-align:left;
+  font:inherit;
+  color:inherit;
+}
+.leak-head .id{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--ink-3);
+  font-variant-numeric:tabular-nums;
+  padding-top:3px;
+  min-width:22px;
+}
+.leak-head .title{flex:1;font-weight:600;font-size:.99rem;line-height:1.35}
+.leak-head .title .cat{
+  display:block;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  font-weight:400;
+  margin-top:4px;
+}
+.sev{
+  font-family:var(--mono);
+  font-size:9.5px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  padding:3px 8px;
+  border-radius:2px;
+  white-space:nowrap;
+  margin-top:2px;
+}
+.sev.critical{background:var(--crit-soft);color:var(--crit)}
+.sev.high{background:var(--warn-soft);color:var(--warn)}
+.sev.medium{background:var(--accent-soft);color:var(--accent)}
+.leak-body{
+  display:none;
+  padding:2px 18px 18px 54px;
+  border-top:1px solid var(--line);
+  flex-direction:column;
+  gap:14px;
+}
+.leak.open .leak-body{display:flex}
+.field{display:flex;flex-direction:column;gap:4px}
+.field .k{
+  font-family:var(--mono);
+  font-size:9.5px;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.field .v{font-size:.93rem;color:var(--ink-2);max-width:74ch;margin:0}
+.field .v.pitch{
+  font-family:var(--serif);
+  font-size:1.02rem;
+  color:var(--ink);
+  border-left:2px solid var(--accent);
+  padding-left:12px;
+  font-style:italic;
+}
+.fixes{display:flex;flex-wrap:wrap;gap:5px}
+.fix{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.06em;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:2px;
+  padding:4px 8px;
+  color:var(--ink-2);
+}
+label.pick{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  cursor:pointer;
+  padding-top:2px;
+}
+label.pick input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+
+/* ---------- services table ---------- */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.92rem}
+th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{
+  font-family:var(--mono);
+  font-size:9.5px;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  background:var(--surface-2);
+  font-weight:400;
+}
+tbody tr:last-child td{border-bottom:0}
+td.svc{font-weight:600;white-space:nowrap}
+.tag{
+  font-family:var(--mono);
+  font-size:9.5px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  padding:2px 7px;
+  border-radius:2px;
+  white-space:nowrap;
+}
+.tag.known{background:var(--ok-soft);color:var(--ok)}
+.tag.confirm{background:var(--warn-soft);color:var(--warn)}
+.blank{
+  font-family:var(--mono);
+  color:var(--ink-3);
+  font-size:.86rem;
+}
+
+/* ---------- audit builder ---------- */
+.builder{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:4px;
+  padding:22px;
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.builder-row{display:flex;flex-wrap:wrap;gap:10px}
+.builder-row input{
+  flex:1;
+  min-width:170px;
+  background:var(--ground);
+  border:1px solid var(--line-strong);
+  border-radius:2px;
+  padding:8px 11px;
+  font-family:var(--sans);
+  font-size:.92rem;
+}
+.tally{display:flex;flex-wrap:wrap;gap:20px;padding-top:4px}
+.tally div{display:flex;flex-direction:column}
+.tally .num{
+  font-family:var(--mono);
+  font-size:1.7rem;
+  font-variant-numeric:tabular-nums;
+  line-height:1.1;
+}
+.tally .num.critical{color:var(--crit)}
+.tally .num.high{color:var(--warn)}
+.tally .num.medium{color:var(--accent)}
+.tally .num.total{color:var(--ink)}
+.tally .lab{
+  font-family:var(--mono);
+  font-size:9.5px;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+button.act{
+  font-family:var(--mono);
+  font-size:10.5px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  background:var(--accent);
+  color:var(--ground);
+  border:0;
+  border-radius:2px;
+  padding:10px 16px;
+  cursor:pointer;
+  align-self:flex-start;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) button.act{color:#0C1110}
+}
+:root[data-theme="dark"] button.act{color:#0C1110}
+button.act:hover{opacity:.88}
+button.act.ghost{
+  background:none;
+  color:var(--ink-2);
+  border:1px solid var(--line-strong);
+}
+.builder-actions{display:flex;gap:8px;flex-wrap:wrap}
+textarea{
+  width:100%;
+  min-height:200px;
+  background:var(--ground);
+  border:1px solid var(--line-strong);
+  border-radius:2px;
+  padding:14px;
+  font-family:var(--mono);
+  font-size:12.5px;
+  line-height:1.65;
+  resize:vertical;
+}
+footer{
+  margin-top:64px;
+  padding-top:22px;
+  border-top:1px solid var(--line-strong);
+  font-family:var(--mono);
+  font-size:10.5px;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+@media (max-width:600px){
+  .leak-body{padding-left:18px}
+  .leak-head{flex-wrap:wrap}
+}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <span class="eyebrow">Field Instrument · Website Teardown → Offer</span>
+  <h1>Leak Audit Workbook</h1>
+  <p class="standfirst">Every way a local service business quietly loses money on its own website — what it costs them, how to verify it in under a minute, the line that lands it, and which of your services closes the hole. Check leaks off against one prospect and it writes the audit summary for you.</p>
+</header>
+
+<div class="status">
+  <h2>Read this first — the roster is empty on purpose</h2>
+  <p>The three cohorts below are the sites you described from prior sessions. None of them are in this repository, and prior chats aren't reachable from here, so I don't have the business names, URLs, or which builds went live. The leak catalog and offer mapping are complete and usable today; the per-prospect rows are blank until you hand over the list.</p>
+  <ol>
+    <li>Send the business names + live URLs for each cohort (a raw paste is fine — no formatting needed).</li>
+    <li>I'll pull each site, run this catalog against it, and fill the roster with real findings.</li>
+    <li>Confirm the four services marked <span class="tag confirm">confirm</span> below, plus your prices — I left those blank rather than invent them.</li>
+  </ol>
+</div>
+
+<section>
+  <h2 class="sec">The three cohorts</h2>
+  <p class="sec-note">Counts as you described them. Where you weren't sure, I recorded the range rather than pick a number.</p>
+  <div class="cohorts">
+    <div class="cohort">
+      <span class="n">12+</span>
+      <h3>Dealer landing pages</h3>
+      <p>Auto dealer landing pages. Highest-ticket cohort — a single closed unit pays for the batch.</p>
+      <span class="pending">Names &amp; URLs needed</span>
+    </div>
+    <div class="cohort">
+      <span class="n">~50</span>
+      <h3>Northern preset mockups</h3>
+      <p>The largest batch, from the preset mockup work. Volume cohort — run the catalog in bulk, sort by leak count.</p>
+      <span class="pending">Names &amp; URLs needed</span>
+    </div>
+    <div class="cohort">
+      <span class="n">10</span>
+      <h3>Dental — veneers</h3>
+      <p>Top ten from the dental practice set. Before/after galleries and financing clarity carry these.</p>
+      <span class="pending">Names &amp; URLs needed</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec">Leak catalog</h2>
+  <p class="sec-note">Thirty-two leaks, ordered by how often they decide a deal. Open any entry for the cost, the 60-second check, the pitch line, and the fix. Tick the box to add it to a prospect's audit.</p>
+
+  <div class="controls">
+    <div class="chips" id="sevChips">
+      <button class="chip" data-sev="all" aria-pressed="true">All severities</button>
+      <button class="chip" data-sev="critical" aria-pressed="false">Critical</button>
+      <button class="chip" data-sev="high" aria-pressed="false">High</button>
+      <button class="chip" data-sev="medium" aria-pressed="false">Medium</button>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <input type="search" id="q" placeholder="Search leaks, fixes, pitch lines…" aria-label="Search the leak catalog">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="leaks" id="leaks"></div>
+</section>
+
+<section>
+  <h2 class="sec">Prospect audit</h2>
+  <p class="sec-note">Tick leaks in the catalog, name the prospect, then copy out a summary you can paste into a DM, an email, or a Loom script.</p>
+  <div class="builder">
+    <div class="builder-row">
+      <input id="pName" type="text" placeholder="Business name" aria-label="Business name">
+      <input id="pUrl" type="text" placeholder="Website URL" aria-label="Website URL">
+    </div>
+    <div class="tally">
+      <div><span class="num total" id="tTotal">0</span><span class="lab">Leaks found</span></div>
+      <div><span class="num critical" id="tCrit">0</span><span class="lab">Critical</span></div>
+      <div><span class="num high" id="tHigh">0</span><span class="lab">High</span></div>
+      <div><span class="num medium" id="tMed">0</span><span class="lab">Medium</span></div>
+    </div>
+    <div class="builder-actions">
+      <button class="act" id="gen">Build summary</button>
+      <button class="act ghost" id="clr">Clear ticks</button>
+    </div>
+    <textarea id="out" placeholder="Your audit summary appears here." aria-label="Generated audit summary"></textarea>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec">What you sell against each leak</h2>
+  <p class="sec-note">Services marked <span class="tag known">known</span> are ones your existing work already evidences. Services marked <span class="tag confirm">confirm</span> are the natural adjacent sells for leaks in this catalog — tell me which you actually deliver and I'll cut the rest. Prices are deliberately blank.</p>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Service</th><th>Status</th><th>Leaks it closes</th><th>Your price</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="svc">Landing page build</td><td><span class="tag known">known</span></td><td>1, 4, 6, 7, 23, 29, 30</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Full site rebuild</td><td><span class="tag known">known</span></td><td>15, 16, 17, 18, 23, 32</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Photo &amp; video production</td><td><span class="tag known">known</span></td><td>8, 10, 11, 32</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Content strategy retainer</td><td><span class="tag known">known</span></td><td>24, 30, 32</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Page &amp; offer copywriting</td><td><span class="tag known">known</span></td><td>6, 7, 29, 30</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Lead capture &amp; routing</td><td><span class="tag confirm">confirm</span></td><td>2, 3, 4, 5, 28</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Local SEO &amp; Google profile</td><td><span class="tag confirm">confirm</span></td><td>13, 19, 20, 21, 22</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Tracking &amp; analytics setup</td><td><span class="tag confirm">confirm</span></td><td>25, 26, 27, 28</td><td class="blank">— fill in —</td></tr>
+        <tr><td class="svc">Review generation system</td><td><span class="tag confirm">confirm</span></td><td>9, 12</td><td class="blank">— fill in —</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec">How to package it</h2>
+  <p class="sec-note">Three tiers assembled from leak clusters rather than from hours. Each tier is defined by which leaks it closes, so the audit itself justifies the price.</p>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Tier</th><th>Closes</th><th>Lead with it when</th><th>Your price</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="svc">The Patch</td>
+          <td>Critical capture leaks only — 1, 2, 3, 5, 26</td>
+          <td>Site is decent but leaks leads. Fast yes, low friction, gets you in the door.</td>
+          <td class="blank">— fill in —</td>
+        </tr>
+        <tr>
+          <td class="svc">The Rebuild</td>
+          <td>Every critical and high leak on one page or site</td>
+          <td>Site is dated or was never built to convert. Your default offer — the 70+ pages you've already built are the proof.</td>
+          <td class="blank">— fill in —</td>
+        </tr>
+        <tr>
+          <td class="svc">The Engine</td>
+          <td>Rebuild plus content, reviews, tracking, retargeting — ongoing</td>
+          <td>They have real revenue and no system. Converts a one-off build into a retainer.</td>
+          <td class="blank">— fill in —</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>Leak Audit Workbook · 32 leaks · 9 services · roster pending</footer>
+</div>
+
+<script>
+const LEAKS = [
+  {id:1,cat:"Capture",sev:"critical",t:"No single obvious next step above the fold",
+   cost:"A visitor who has to hunt for what to do next usually does nothing. This is the most expensive leak on the list because it wastes every other thing the site does right — the traffic, the photos, the copy all still land on a dead end.",
+   check:"Open the site on a phone, count to three, then ask: what is the one thing this page wants me to do? If you can name two things, or none, it's a leak.",
+   pitch:"You've got about three seconds before someone decides whether to bother. Right now your page doesn't tell them what to do with them.",
+   fix:["Landing page build","Page & offer copywriting"]},
+  {id:2,cat:"Capture",sev:"critical",t:"Phone number not tappable or not in the header",
+   cost:"Most local service traffic is mobile and high-intent. A number that isn't a tap-to-call link — or that only appears in the footer — turns a ready buyer into someone who gives up or calls a competitor instead.",
+   check:"On a phone, tap the number. If nothing dials, or you had to scroll to find it, it's a leak.",
+   pitch:"Someone on their phone, ready to call you right now, has to scroll to the bottom and copy your number by hand. Most won't.",
+   fix:["Lead capture & routing"]},
+  {id:3,cat:"Capture",sev:"critical",t:"No instant channel — form only",
+   cost:"A contact form is a promise to reply later. Buyers comparing three businesses go with whoever answers first, so form-only sites lose the ones who wanted to talk now.",
+   check:"Look for text/SMS, chat, or a booking link. If the only route is a form, it's a leak.",
+   pitch:"Your form asks people to wait. The competitor who answers a text in two minutes gets the ones who wouldn't.",
+   fix:["Lead capture & routing"]},
+  {id:4,cat:"Capture",sev:"high",t:"Form asks for too much too early",
+   cost:"Every additional field costs completions. Asking for address, budget, and vehicle or treatment details before any trust exists filters out good leads along with bad ones.",
+   check:"Count required fields. More than four before a human is involved is a leak.",
+   pitch:"You're asking for seven things before you've earned one. Cut it to name and number and you'll see more of both.",
+   fix:["Landing page build","Lead capture & routing"]},
+  {id:5,cat:"Capture",sev:"critical",t:"Nothing catches after-hours enquiries",
+   cost:"A large share of enquiries arrive evenings and weekends. If the form drops into an inbox nobody reads until Monday, those leads are cold or gone by the time anyone looks.",
+   check:"Submit a test enquiry late in the evening. Time how long until any acknowledgement arrives. Silence is the leak.",
+   pitch:"Half your enquiries come in after you've closed, and nothing happens to them until Monday. By then they've booked someone else.",
+   fix:["Lead capture & routing"]},
+  {id:6,cat:"Capture",sev:"high",t:"No offer and no reason to act now",
+   cost:"Without a specific reason to move today, visitors default to later — and later mostly means never. This is what separates a page that gets traffic from a page that gets bookings.",
+   check:"Look for a named, concrete offer. \"Contact us\" is not an offer. If there's no free consult, no assessment, no trade appraisal, no financing check, it's a leak.",
+   pitch:"There's no reason on this page to contact you today rather than sometime. That's the whole gap between traffic and bookings.",
+   fix:["Page & offer copywriting","Landing page build"]},
+  {id:7,cat:"Capture",sev:"high",t:"Pricing or financing buried or absent",
+   cost:"On considered purchases — a vehicle, a full set of veneers — cost is the first question. Hiding it doesn't delay the question, it just sends people to a competitor who answers it.",
+   check:"Try to find a price, a range, a starting-from, or a financing option in two clicks. Failing that is a leak.",
+   pitch:"Cost is the first thing they want to know and the one thing your site won't say. So they go find someone who will.",
+   fix:["Page & offer copywriting","Landing page build"]},
+  {id:8,cat:"Trust",sev:"high",t:"Stock photography instead of the real thing",
+   cost:"Buyers recognise stock instantly, and it reads as either hiding something or not caring. For a business whose product is physical — a lot, a showroom, a smile — generic imagery actively suppresses enquiries.",
+   check:"Reverse image search the hero. If it appears on other sites, it's stock.",
+   pitch:"That hero photo is on four other websites in your industry. People notice, and it makes them wonder what your actual place looks like.",
+   fix:["Photo & video production"]},
+  {id:9,cat:"Trust",sev:"high",t:"Reviews live on Google but not on the site",
+   cost:"Strong reviews sitting only on a third-party profile do nothing for the visitor already on the site deciding whether to enquire. The proof exists and isn't being used where it matters.",
+   check:"Compare the Google rating to what's on the site. Great reviews and a review-free site is a leak — and an easy win.",
+   pitch:"You've earned a hundred good reviews and your website mentions none of them. The proof is already yours, it's just in the wrong place.",
+   fix:["Review generation system","Landing page build"]},
+  {id:10,cat:"Trust",sev:"medium",t:"No faces — nobody to trust",
+   cost:"People buy from people, especially in dentistry and vehicle sales where the transaction is personal and the stakes feel high. A faceless site makes an expensive decision feel riskier than it is.",
+   check:"Look for real photos of the actual owner, dentist, or sales team. Icons and illustrations don't count.",
+   pitch:"Someone's about to spend serious money with you and they can't see a single person they'd be dealing with.",
+   fix:["Photo & video production"]},
+  {id:11,cat:"Trust",sev:"critical",t:"No before-and-after gallery",
+   cost:"For veneers this is the single highest-impact asset on the site — it is the product. Its absence is why a practice with excellent clinical work loses to a competitor with a decent gallery.",
+   check:"Look for real patient before/afters, ideally more than six, with consistent lighting. Missing or thin is a leak.",
+   pitch:"Your before-and-afters are the product. Without them you're asking people to imagine the result and hope.",
+   fix:["Photo & video production","Landing page build"]},
+  {id:12,cat:"Trust",sev:"medium",t:"Credentials and accreditations missing",
+   cost:"Qualifications, association memberships, manufacturer certifications and years in business all reduce perceived risk. Leaving them off means competing on price instead of credibility.",
+   check:"Scan for qualifications, memberships, certifications, years established. Nothing visible is a leak.",
+   pitch:"Everything that makes you the safe choice — the training, the certifications, the years — isn't on the page. So you get judged on price.",
+   fix:["Page & offer copywriting"]},
+  {id:13,cat:"Trust",sev:"high",t:"No address, map, or opening hours",
+   cost:"Hurts twice: visitors can't confirm you're local and real, and search engines lose a signal for local ranking. For a business whose customers must physically arrive, this is a straightforward loss.",
+   check:"Find the full address, an embedded map, and current hours. Any one missing is a leak.",
+   pitch:"People can't tell where you are or when you're open, and neither can Google. Both cost you walk-ins.",
+   fix:["Local SEO & Google profile"]},
+  {id:14,cat:"Technical",sev:"critical",t:"Slow load — heavy hero media",
+   cost:"Every extra second of load time sheds visitors, and the ones who leave are disproportionately mobile — which is most local traffic. Unoptimised hero images and autoplaying video are the usual culprits.",
+   check:"Run PageSpeed Insights on mobile. Largest Contentful Paint over 2.5s is a leak; over 4s is urgent.",
+   pitch:"Your homepage takes six seconds to load on a phone. A big share of people never see it at all.",
+   fix:["Full site rebuild"]},
+  {id:15,cat:"Technical",sev:"critical",t:"Not built mobile-first",
+   cost:"When the majority of visitors are on phones, a layout that only works on desktop means the majority experience is the broken one. Overflowing text, tiny tap targets, and forms that can't be completed on a phone all convert at close to zero.",
+   check:"Open it on an actual phone. Look for sideways scrolling, text needing pinch-zoom, buttons too small to hit, form fields that won't focus.",
+   pitch:"Most of your visitors are on a phone, and on a phone your site is broken. That's not a design problem, it's a revenue problem.",
+   fix:["Full site rebuild"]},
+  {id:16,cat:"Technical",sev:"critical",t:"No HTTPS or mixed-content warnings",
+   cost:"A browser warning on the page where someone is about to enter their phone number ends the visit. It also signals neglect, which colours everything else.",
+   check:"Check for the padlock. Any \"Not secure\" warning, or mixed-content errors in the console, is a leak.",
+   pitch:"Your browser tells visitors your site isn't secure right at the moment they'd hand over their number.",
+   fix:["Full site rebuild"]},
+  {id:17,cat:"Technical",sev:"high",t:"Broken links and dead navigation",
+   cost:"A 404 in the main navigation reads as an abandoned business. It also strands visitors who were actively looking for something specific.",
+   check:"Click every nav item and footer link. Any 404 or dead anchor is a leak.",
+   pitch:"Three links in your own menu go nowhere. To a first-time visitor that looks like a business that's closed.",
+   fix:["Full site rebuild"]},
+  {id:18,cat:"Technical",sev:"medium",t:"Built on an abandoned platform",
+   cost:"An old builder or long-unmaintained CMS accumulates security exposure and cannot be updated cheaply. It also makes every future change expensive, which is why nothing ever gets fixed.",
+   check:"Look at the page source for the builder, and check the copyright year and newest content. Years stale is a leak.",
+   pitch:"This was built on a platform nobody maintains anymore. Every small change costs you more than it should, which is why none of them happen.",
+   fix:["Full site rebuild"]},
+  {id:19,cat:"Discovery",sev:"high",t:"Missing or duplicated title tags",
+   cost:"The title tag is both a ranking signal and the line people decide to click in search results. Empty, duplicated, or builder-default titles waste the position the site already has.",
+   check:"View source and read the title. \"Home\" or \"Untitled\" or the same title on every page is a leak.",
+   pitch:"In search results your page is titled \"Home.\" That's the one line people read before deciding whether to click.",
+   fix:["Local SEO & Google profile"]},
+  {id:20,cat:"Discovery",sev:"high",t:"No location in titles — losing \"near me\"",
+   cost:"Near-me searches are the highest-intent local queries there are. A site that never names its city or region isn't in the running for them regardless of how good it is.",
+   check:"Search the page for the city, suburb, and region names. Absent from titles and headings is a leak.",
+   pitch:"Nobody searching for this in your own city finds you, because your site never says where you are.",
+   fix:["Local SEO & Google profile"]},
+  {id:21,cat:"Discovery",sev:"high",t:"Google profile unlinked or details inconsistent",
+   cost:"When the name, address, and phone on the site don't match the Google listing, both lose trust as signals. An unclaimed or unlinked profile leaves the highest-converting local surface unattended.",
+   check:"Compare name, address, and phone on the site against the Google Business Profile. Any mismatch, or an unclaimed profile, is a leak.",
+   pitch:"Your website and your Google listing disagree about your own phone number. Google trusts neither, and customers call the wrong one.",
+   fix:["Local SEO & Google profile"]},
+  {id:22,cat:"Discovery",sev:"medium",t:"No structured data",
+   cost:"Without LocalBusiness, Dentist, AutoDealer, or Review markup, the site forfeits rich results — star ratings, hours, location — that visibly increase clicks at no extra ad spend.",
+   check:"Run the URL through Google's Rich Results Test. No structured data detected is a leak.",
+   pitch:"Competitors show star ratings and opening hours right in search results. You don't, because the markup isn't there.",
+   fix:["Local SEO & Google profile"]},
+  {id:23,cat:"Discovery",sev:"high",t:"One page doing every service's job",
+   cost:"A single page can't rank for many different high-intent searches, and it can't sell any one service properly. Each distinct service needs its own page to be found and to convert.",
+   check:"Count service pages. Everything crammed onto the homepage is a leak.",
+   pitch:"You offer six services and have one page. It ranks for none of them and sells none of them properly.",
+   fix:["Landing page build","Full site rebuild"]},
+  {id:24,cat:"Discovery",sev:"medium",t:"No answer content for the questions buyers actually ask",
+   cost:"High-intent questions — what veneers cost, how long they last, whether financing is available, what a trade-in is worth — get searched constantly. Whoever answers them gets found first and arrives pre-trusted.",
+   check:"Look for a blog, FAQ, or guides addressing real buying questions. Nothing, or nothing since 2019, is a leak.",
+   pitch:"Your customers are searching the same five questions every week. Whoever answers them gets the call, and right now that isn't you.",
+   fix:["Content strategy retainer"]},
+  {id:25,cat:"Tracking",sev:"high",t:"No analytics at all",
+   cost:"With no measurement there's no way to know which pages work, where visitors leave, or whether anything you change helps. Every decision after this point is a guess.",
+   check:"Check page source or the network tab for an analytics tag. Nothing installed is a leak.",
+   pitch:"You have no idea how many people visit or where they give up. Every decision about this site is a guess.",
+   fix:["Tracking & analytics setup"]},
+  {id:26,cat:"Tracking",sev:"critical",t:"Conversions not tracked",
+   cost:"Analytics that count visits but not enquiries can't tell you what generates business. This is what makes ad spend unaccountable and makes good pages indistinguishable from bad ones.",
+   check:"Submit a test enquiry and check whether a conversion event fires. Nothing recorded is a leak.",
+   pitch:"You can see traffic but not enquiries, so you can't tell which half of your marketing is working.",
+   fix:["Tracking & analytics setup"]},
+  {id:27,cat:"Tracking",sev:"medium",t:"No pixel — the warm audience is lost",
+   cost:"Most visitors don't enquire on the first visit. Without a pixel collecting them, that warm audience — the cheapest people to convert — disappears permanently.",
+   check:"Look for Meta, Google Ads, or TikTok pixels in the source. None is a leak.",
+   pitch:"Everyone who visits and doesn't enquire is gone forever. With a pixel they'd be the cheapest customers you ever get.",
+   fix:["Tracking & analytics setup"]},
+  {id:28,cat:"Tracking",sev:"medium",t:"Calls not tracked",
+   cost:"When phone calls are the main conversion and none are attributed, the channels that actually drive revenue look like they do nothing — and budget goes to whatever happens to be measurable.",
+   check:"Ask whether they can say which channel produced last month's calls. A shrug is the leak.",
+   pitch:"The phone is how you actually get business, and you can't say what makes it ring.",
+   fix:["Tracking & analytics setup"]},
+  {id:29,cat:"Message",sev:"high",t:"Copy is about them, not the buyer",
+   cost:"Pages that open with company history and values ask the visitor to do the translation work into what's in it for them. Most don't bother, and leave.",
+   check:"Read the first paragraph. Count \"we\" versus \"you.\" More we than you is a leak.",
+   pitch:"Your homepage opens by talking about you. The person reading it only cares what they get.",
+   fix:["Page & offer copywriting"]},
+  {id:30,cat:"Message",sev:"high",t:"Nothing that separates them from any competitor",
+   cost:"When the claims are the same as everyone else's — quality, service, experience — the only remaining difference is price, and someone is always cheaper.",
+   check:"Read the headline and swap in a competitor's name. If it still works unchanged, it's a leak.",
+   pitch:"Swap your name for your competitor's and this page still reads true. That means you're competing on price by default.",
+   fix:["Page & offer copywriting"]},
+  {id:31,cat:"Message",sev:"high",t:"Inventory or services out of date",
+   cost:"Stale listings and services no longer offered waste the enquiries they generate and burn trust with the ones who arrive expecting something that isn't there. For dealers, a broken inventory feed is a direct daily loss.",
+   check:"Cross-check a few listings or services against what they actually have now. Mismatches are the leak.",
+   pitch:"People are enquiring about vehicles you sold months ago. Every one of those is a wasted lead and an annoyed buyer.",
+   fix:["Full site rebuild"]},
+  {id:32,cat:"Message",sev:"medium",t:"No video anywhere",
+   cost:"Video is the fastest route to trust for a physical business — a walkthrough, a patient story, a lot tour. Its absence means every visitor has to take the site's word for everything.",
+   check:"Look for any real video: tour, testimonial, treatment explainer. None is a leak.",
+   pitch:"A ninety-second walkthrough would do more for trust than everything else on this page combined, and there isn't one.",
+   fix:["Photo & video production","Content strategy retainer"]}
+];
+
+const SEV_ORDER = {critical:0, high:1, medium:2};
+const CATS = [...new Set(LEAKS.map(l => l.cat))];
+const picked = new Set();
+let sevFilter = "all", catFilter = "all", query = "";
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const catChips = document.getElementById("catChips");
+catChips.innerHTML = ['<button class="chip" data-cat="all" aria-pressed="true">All areas</button>']
+  .concat(CATS.map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="false">${esc(c)}</button>`))
+  .join("");
+
+const leaksEl = document.getElementById("leaks");
+leaksEl.innerHTML = LEAKS.slice().sort((a,b) => SEV_ORDER[a.sev]-SEV_ORDER[b.sev] || a.id-b.id).map(l => `
+  <article class="leak" data-sev="${l.sev}" data-cat="${esc(l.cat)}" data-id="${l.id}">
+    <button class="leak-head" aria-expanded="false">
+      <span class="id">${String(l.id).padStart(2,"0")}</span>
+      <span class="title">${esc(l.t)}<span class="cat">${esc(l.cat)}</span></span>
+      <span class="sev ${l.sev}">${l.sev}</span>
+    </button>
+    <div class="leak-body">
+      <div class="field"><span class="k">What it costs them</span><p class="v">${esc(l.cost)}</p></div>
+      <div class="field"><span class="k">Verify it in 60 seconds</span><p class="v">${esc(l.check)}</p></div>
+      <div class="field"><span class="k">The line that lands it</span><p class="v pitch">${esc(l.pitch)}</p></div>
+      <div class="field"><span class="k">What you sell to fix it</span><div class="fixes">${l.fix.map(f => `<span class="fix">${esc(f)}</span>`).join("")}</div></div>
+      <label class="pick"><input type="checkbox" data-pick="${l.id}"> Found on this prospect</label>
+    </div>
+  </article>`).join("");
+
+function applyFilters(){
+  let shown = 0;
+  const q = query.trim().toLowerCase();
+  leaksEl.querySelectorAll(".leak").forEach(el => {
+    const l = LEAKS.find(x => x.id === +el.dataset.id);
+    const okSev = sevFilter === "all" || l.sev === sevFilter;
+    const okCat = catFilter === "all" || l.cat === catFilter;
+    const hay = [l.t, l.cost, l.check, l.pitch, l.cat, l.fix.join(" ")].join(" ").toLowerCase();
+    const okQ = !q || hay.includes(q);
+    const vis = okSev && okCat && okQ;
+    el.style.display = vis ? "" : "none";
+    if (vis) shown++;
+  });
+  document.getElementById("count").textContent = shown + " of " + LEAKS.length + " shown";
+}
+
+function chipGroup(container, attr, set){
+  container.addEventListener("click", e => {
+    const b = e.target.closest("button.chip");
+    if (!b) return;
+    container.querySelectorAll("button.chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    set(b.dataset[attr]);
+    applyFilters();
+  });
+}
+chipGroup(document.getElementById("sevChips"), "sev", v => sevFilter = v);
+chipGroup(catChips, "cat", v => catFilter = v);
+document.getElementById("q").addEventListener("input", e => { query = e.target.value; applyFilters(); });
+
+leaksEl.addEventListener("click", e => {
+  const head = e.target.closest(".leak-head");
+  if (!head) return;
+  const card = head.closest(".leak");
+  const open = card.classList.toggle("open");
+  head.setAttribute("aria-expanded", String(open));
+});
+
+function tally(){
+  const chosen = LEAKS.filter(l => picked.has(l.id));
+  document.getElementById("tTotal").textContent = chosen.length;
+  document.getElementById("tCrit").textContent = chosen.filter(l => l.sev === "critical").length;
+  document.getElementById("tHigh").textContent = chosen.filter(l => l.sev === "high").length;
+  document.getElementById("tMed").textContent = chosen.filter(l => l.sev === "medium").length;
+}
+
+leaksEl.addEventListener("change", e => {
+  const cb = e.target.closest("input[data-pick]");
+  if (!cb) return;
+  const id = +cb.dataset.pick;
+  cb.checked ? picked.add(id) : picked.delete(id);
+  cb.closest(".leak").classList.toggle("checked", cb.checked);
+  tally();
+});
+
+document.getElementById("clr").addEventListener("click", () => {
+  picked.clear();
+  leaksEl.querySelectorAll("input[data-pick]").forEach(cb => cb.checked = false);
+  leaksEl.querySelectorAll(".leak").forEach(el => el.classList.remove("checked"));
+  tally();
+  document.getElementById("out").value = "";
+});
+
+document.getElementById("gen").addEventListener("click", () => {
+  const name = document.getElementById("pName").value.trim() || "[business name]";
+  const url = document.getElementById("pUrl").value.trim() || "[url]";
+  const chosen = LEAKS.filter(l => picked.has(l.id)).sort((a,b) => SEV_ORDER[a.sev]-SEV_ORDER[b.sev] || a.id-b.id);
+  const out = document.getElementById("out");
+
+  if (!chosen.length){
+    out.value = "Tick the leaks you found in the catalog above, then build the summary.";
+    return;
+  }
+
+  const services = [...new Set(chosen.flatMap(l => l.fix))];
+  const lines = [];
+  lines.push("AUDIT — " + name);
+  lines.push(url);
+  lines.push("");
+  lines.push(chosen.length + " leaks found · " +
+    chosen.filter(l => l.sev === "critical").length + " critical · " +
+    chosen.filter(l => l.sev === "high").length + " high · " +
+    chosen.filter(l => l.sev === "medium").length + " medium");
+  lines.push("");
+  lines.push("WHAT I FOUND");
+  chosen.forEach(l => {
+    lines.push("");
+    lines.push("[" + l.sev.toUpperCase() + "] " + l.t);
+    lines.push("  " + l.cost);
+    lines.push("  Say: “" + l.pitch + "”");
+  });
+  lines.push("");
+  lines.push("WHAT CLOSES IT");
+  services.forEach(s => lines.push("  • " + s));
+  lines.push("");
+  const crit = chosen.filter(l => l.sev === "critical").length;
+  lines.push("LEAD WITH: " + (crit
+    ? "the critical leaks — they cost money every day the site stays up."
+    : "the cluster with the most leaks; nothing here is bleeding, so sell the upside, not the emergency."));
+  out.value = lines.join("\n");
+  out.focus();
+  out.setSelectionRange(0, 0);
+});
+
+applyFilters();
+tally();
+</script>
