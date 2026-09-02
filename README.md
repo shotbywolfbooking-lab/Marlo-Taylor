@@ -18,8 +18,27 @@ pricing, FAQ, and a "get dispatched" form.
 | `fonts/` | Big Shoulders Display, Barlow, Barlow Condensed (self-hosted woff2) |
 | `BRIEF.md` | Design brief: concept, palette, type, do-nots |
 
-No build step. Open `index.html` in a browser or serve the folder with any static host
-(GitHub Pages, Netlify, Vercel, cPanel).
+No build step. Open `index.html` in a browser or serve the folder with any static host.
+
+## Deploy to Vercel
+
+The repo is a plain static site with a `vercel.json` already in place (clean URLs,
+long cache on fonts and vendor scripts). Two ways to publish:
+
+**From the Vercel dashboard (no install):**
+1. Go to https://vercel.com/new and import the GitHub repo `shotbywolfbooking-lab/Marlo-Taylor`.
+2. Pick the branch to deploy (`main` after merging, or `claude/major-lanes-dispatching-site-w000rn`).
+3. Framework preset: **Other**. Leave Build Command and Output Directory empty. Click Deploy.
+
+**From a terminal:**
+```bash
+npx vercel --prod
+```
+Run it inside the repo folder and follow the prompts (log in, accept the defaults).
+
+New Vercel projects can sit behind **Deployment Protection**, which shows a Vercel login
+wall to visitors. If that happens: Project → Settings → Deployment Protection → turn it off
+for Production so drivers can open the site without an account.
 
 ## Before going live — fill in the owner settings
 
